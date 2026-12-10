@@ -1,0 +1,25 @@
+name: Extract project zip
+"on": [workflow_dispatch, push]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip to root and commit
+        run: |
+          set -e
+          if [ ! -f tagih-solana-price-tags.zip ]; then echo "zip already extracted"; exit 0; fi
+          mkdir -p /tmp/x
+          unzip -o tagih-solana-price-tags.zip -d /tmp/x
+          count=$(find /tmp/x -mindepth 1 -maxdepth 1 | wc -l)
+          first=$(find /tmp/x -mindepth 1 -maxdepth 1 | head -n 1)
+          if [ "$count" -eq 1 ] && [ -d "$first" ]; then src="$first"; else src=/tmp/x; fi
+          cp -a "$src"/. .
+          rm -f tagih-solana-price-tags.zip .github/workflows/extract.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract project files to repository root"
+          git push
